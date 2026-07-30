@@ -1,6 +1,8 @@
 import os
 import tempfile
 import streamlit as st
+from google.genai import types
+
 
 from dotenv import load_dotenv
 
@@ -33,13 +35,18 @@ if uploaded_file:
 
     splitter = RecursiveCharacterTextSplitter(
         chunk_size=1000,
-        chunk_overlap=200
+        chunk_overlap=200,
+        length_function=len,
+        separators=["\n\n", "\n", " ", ""]
     )
 
     chunks = splitter.split_documents(docs)
 
     embeddings = GoogleGenerativeAIEmbeddings(
-        model="gemini-embedding-2"
+        model="gemini-embedding-2",
+        config=types.EmbedContentConfig(
+            task_type="RETRIEVAL_QUERY"
+        )
     )
 
     vector_db = FAISS.from_documents(
@@ -53,7 +60,12 @@ if uploaded_file:
 
     llm = ChatGoogleGenerativeAI(
         model="gemini-3.6-flash",
-        temperature=0
+        temperature=0,
+        max_output_tokens=1024,          
+        top_p=0.95,                      
+        top_k=40,                        
+        max_retries=3,                   
+        safety_settings=None, 
     )
 
     question = st.text_input("Ask a question")
